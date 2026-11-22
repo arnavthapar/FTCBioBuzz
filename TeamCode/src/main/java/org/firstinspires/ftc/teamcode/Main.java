@@ -15,8 +15,9 @@ public class Main extends LinearOpMode {
     DcMotor intake;
 
     double maxDrivePower = 0.5;
-    double horizontalInput = 0.0;
     double verticalInput = 0.0;
+    double horizontalInput = 0.0;
+    double strafe = 0.0;
 
     @Override
     public void runOpMode() {
@@ -29,7 +30,6 @@ public class Main extends LinearOpMode {
 
         motorLeft.setDirection(DcMotor.Direction.REVERSE);
         waitForStart();
-
         /*
          * Control Hub
          * 0: intake
@@ -41,21 +41,21 @@ public class Main extends LinearOpMode {
          */
 
         while (opModeIsActive()) {
-            horizontalInput = gamepad1.left_stick_y;
-            verticalInput = -gamepad1.left_stick_x;
-
-            if (gamepad1.b) {
+            verticalInput = maxDrivePower * gamepad1.left_stick_y;
+            strafe = maxDrivePower * gamepad1.left_stick_x;
+            horizontalInput = maxDrivePower * -gamepad1.right_stick_x;
+            if (gamepad1.right_trigger >= 0.1) {
                 intake.setPower(maxDrivePower);
-            } else if (gamepad1.a) {
+            } else if (gamepad1.left_trigger >= 0.1) {
                 intake.setPower(-maxDrivePower);
             } else {
                 intake.setPower(0);
             }
 
-            frontLeft.setPower((maxDrivePower * verticalInput + maxDrivePower * horizontalInput));
-            motorLeft.setPower((maxDrivePower * verticalInput + maxDrivePower * horizontalInput));
-            frontRight.setPower((maxDrivePower * verticalInput - maxDrivePower * horizontalInput));
-            motorRight.setPower((maxDrivePower * verticalInput - maxDrivePower * horizontalInput));
+            frontLeft.setPower(Math.min(1, horizontalInput + strafe + verticalInput));
+            motorLeft.setPower(Math.min(1, horizontalInput - strafe + verticalInput));
+            frontRight.setPower(Math.min(1, horizontalInput - strafe + verticalInput));
+            motorRight.setPower(Math.min(1, horizontalInput + strafe - verticalInput));
 
         }
     }
