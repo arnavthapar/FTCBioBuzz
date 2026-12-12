@@ -7,7 +7,7 @@ import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 //import com.qualcomm.robotcore.hardware.IMU;
 import com.qualcomm.robotcore.hardware.DcMotor;
 
-@TeleOp(name="One Motor", group="Linear OpMode")
+@TeleOp(name="One Motor", group="Testing")
 public class OneMotor extends LinearOpMode {
     DcMotor motor;
     final double maxDrivePower = 0.5;
