@@ -7,51 +7,44 @@ import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 //import com.qualcomm.robotcore.hardware.IMU;
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.IMU;
+import com.qualcomm.robotcore.hardware.Servo;
 
 import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
 import org.firstinspires.ftc.robotcore.external.navigation.YawPitchRollAngles;
 
 @TeleOp(name="Main", group="Linear OpMode")
 public class Main extends LinearOpMode {
-    DcMotor motorLeft;
-    DcMotor motorRight;
-    DcMotor frontLeft;
-    DcMotor frontRight;
-    DcMotor intake;
 
-    final double maxDrivePower = 0.5;
-    double verticalInput = 0.0;
-    //double horizontalInput = 0.0;
-    double strafe = 0.0;
-    double turn = 0.0;
-    IMU imu;
-    final double HEADING_THRESHOLD = 1;
-    final double Kp = 0.015;
-    boolean turning = false;
+    final private double MAX_DRIVE_POWER = 0.5;
+    final private double OUTTAKE_SPEED = 0.8;
+    //final private double HEADING_THRESHOLD = 1;
+    //final private double Kp = 0.015;
+    //boolean private turning = false;
 
     @Override
     public void runOpMode() {
 
-        motorLeft = hardwareMap.get(DcMotor.class, "driveLeft");
-        motorRight = hardwareMap.get(DcMotor.class, "driveRight");
-        frontLeft = hardwareMap.get(DcMotor.class, "frontLeft");
-        frontRight = hardwareMap.get(DcMotor.class, "frontRight");
-        intake = hardwareMap.get(DcMotor.class, "intake");
+        DcMotor motorLeft = hardwareMap.get(DcMotor.class, "driveLeft");
+        DcMotor motorRight = hardwareMap.get(DcMotor.class, "driveRight");
+        DcMotor frontLeft = hardwareMap.get(DcMotor.class, "frontLeft");
+        DcMotor frontRight = hardwareMap.get(DcMotor.class, "frontRight");
+        DcMotor intake = hardwareMap.get(DcMotor.class, "intake");
+        DcMotor outtake = hardwareMap.get(DcMotor.class, "outtake");
+        Servo ramp = hardwareMap.get(Servo.class, "ramp");
+        IMU imu = hardwareMap.get(IMU.class, "imu");
 
-        frontRight.setDirection(DcMotor.Direction.REVERSE);
-        imu = hardwareMap.get(IMU.class, "imu");
+        outtake.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
+        outtake.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
+        outtake.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
+        motorRight.setDirection(DcMotor.Direction.REVERSE);
 
-        // Adjust UP and FORWARD to match how your Control Hub is mounted
         RevHubOrientationOnRobot.LogoFacingDirection logoDirection =
                 RevHubOrientationOnRobot.LogoFacingDirection.FORWARD;
         RevHubOrientationOnRobot.UsbFacingDirection usbDirection =
                 RevHubOrientationOnRobot.UsbFacingDirection.UP;
-
         RevHubOrientationOnRobot orientationOnRobot =
                 new RevHubOrientationOnRobot(logoDirection, usbDirection);
-
         imu.initialize(new IMU.Parameters(orientationOnRobot));
-        // Optional: Reset yaw to 0 before starting
         imu.resetYaw();
         waitForStart();
 
@@ -66,10 +59,15 @@ public class Main extends LinearOpMode {
          */
 
         while (opModeIsActive()) {
-            strafe = maxDrivePower * gamepad1.left_stick_x;
-            verticalInput = maxDrivePower * gamepad1.left_stick_y;
-            turn = maxDrivePower * gamepad1.right_stick_x;
-            if (!turning) {
+            //double horizontalInput = 0.0;
+            double strafe = MAX_DRIVE_POWER * gamepad1.left_stick_x;
+            double vertical = MAX_DRIVE_POWER * gamepad1.left_stick_y;
+            double turn = MAX_DRIVE_POWER * gamepad1.right_stick_x;
+
+            /*if (Math.abs(turn) < 0.25) {
+                turn = 0;
+            }*/
+            /*if (!turning) {
                 if (gamepad1.a) {
                     turning = true;
                     turnToAbsoluteHeading(0);
@@ -83,32 +81,64 @@ public class Main extends LinearOpMode {
                     turning = true;
                     turnToAbsoluteHeading(270);
                 }
-            }
+            }*/
+
             if (gamepad1.right_trigger >= 0.02) {
-                intake.setPower(maxDrivePower);
+                intake.setPower(MAX_DRIVE_POWER);
             } else if (gamepad1.left_trigger >= 0.02) {
-                intake.setPower(-maxDrivePower);
+                intake.setPower(-MAX_DRIVE_POWER);
             } else {
                 intake.setPower(0);
             }
+            double outtakePower = 0;
+            if (gamepad1.left_bumper) {
+                outtake.setPower(OUTTAKE_SPEED);
+                ramp.setPosition(0.5);
+            } else if (gamepad1.right_bumper) {
+                outtake.setPower(-OUTTAKE_SPEED);
+                ramp.setPosition(-0.5);
+            } else {
+                outtake.setPower(outtakePower);
+            }
 
-            frontLeft.setPower(Math.max(-1, verticalInput - strafe - turn));
-            motorLeft.setPower(Math.max(-1, verticalInput + strafe - turn));
-            frontRight.setPower(Math.min(1,verticalInput + strafe + turn));
-            motorRight.setPower(Math.min(1, verticalInput - strafe + turn));
+            double[] motors = normalize(vertical, strafe, turn);
+            frontLeft.setPower(motors[0]);
+            motorLeft.setPower(motors[1]);
+            frontRight.setPower(motors[2]);
+            motorRight.setPower(motors[3]);
 
             YawPitchRollAngles orientation = imu.getRobotYawPitchRollAngles();
             double heading = orientation.getYaw(AngleUnit.DEGREES);
             double pitch = orientation.getPitch(AngleUnit.DEGREES);
             double roll = orientation.getRoll(AngleUnit.DEGREES);
+
             telemetry.addData("heading", (int)heading);
             telemetry.addData("pitch", (int)pitch);
             telemetry.addData("roll", (int)roll);
+            telemetry.addData("v", vertical);
+            telemetry.addData("s", strafe);
+            telemetry.addData("t", turn);
+            int ticks = outtake.getCurrentPosition();
+            telemetry.addData("Ticks", ticks);
+            telemetry.update();
             telemetry.update();
 
         }
     }
-    public void turnToAbsoluteHeading(double targetHeading) {
+    private double[] normalize(double y, double x, double r) {
+        double fl = y - x - r;
+        double bl = y + x - r;
+        double fr = y + x + r;
+        double br = y - x + r;
+
+        double mv = Math.max(Math.max(Math.abs(fl), Math.max(Math.abs(bl), Math.abs(fr))), Math.max(Math.abs(br), 1.0));
+        fl /= mv;
+        bl /= mv;
+        fr /= mv;
+        br /= mv;
+        return new double[]{fl, bl, fr, br};
+    }
+    /*public void turnToAbsoluteHeading(double targetHeading) {
         double power = 0;
         while (opModeIsActive()) {
             double currentHeading = imu.getRobotYawPitchRollAngles().getYaw(AngleUnit.DEGREES);
@@ -134,5 +164,5 @@ public class Main extends LinearOpMode {
         frontRight.setPower(0);
         motorRight.setPower(0 );
         turning = false;
-    }
+    }*/
 }

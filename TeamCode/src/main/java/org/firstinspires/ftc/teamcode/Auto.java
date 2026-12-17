@@ -8,15 +8,13 @@ import com.qualcomm.robotcore.hardware.DcMotor;
 
 @Autonomous(name="Auto", group="Linear OpMode")
 public class Auto extends LinearOpMode {
-    DcMotor motorLeft;
-    DcMotor motorRight;
-    DcMotor frontLeft;
-    DcMotor frontRight;
-
+    private DcMotor motorLeft;
+    private DcMotor motorRight;
+    private DcMotor frontLeft;
+    private DcMotor frontRight;
 
     @Override
     public void runOpMode() {
-
         motorLeft = hardwareMap.get(DcMotor.class, "driveLeft");
         motorRight = hardwareMap.get(DcMotor.class, "driveRight");
         frontLeft = hardwareMap.get(DcMotor.class, "frontLeft");
@@ -33,26 +31,29 @@ public class Auto extends LinearOpMode {
          * 0: driveLeft
          * 1: frontLeft
          */
+        final int TIME = 500;
+        double SPEED = 0.5;
 
-        frontLeft.setPower(-0.5);
-        motorLeft.setPower(-0.5);
-        frontRight.setPower(0.5);
-        motorRight.setPower(0.5);
-        sleep(500);
-        frontLeft.setPower(0.5);
-        motorLeft.setPower(0.5);
-        frontRight.setPower(-0.5);
-        motorRight.setPower(-0.5);
-        sleep(550);
-        frontLeft.setPower(-0.3);
-        motorLeft.setPower(-0.3);
-        frontRight.setPower(0.3);
-        motorRight.setPower(0.3);
-        sleep(50);
-        frontLeft.setPower(0);
-        motorLeft.setPower(0);
-        frontRight.setPower(0);
-        motorRight.setPower(0);
-
+        forward(SPEED);
+        sleep(TIME);
+        for (int i = 0; i < 20; i++) {
+            SPEED -= 0.05;
+            forward(SPEED);
+            sleep(5);
+        }
+        forward(SPEED);
+        sleep(TIME);
+        for (int i = 0; i < 10; i++) {
+            SPEED += 0.05;
+            forward(SPEED);
+            sleep(5);
+        }
+        forward(0);
+    }
+    private void forward(double S) {
+        frontLeft.setPower(S);
+        motorLeft.setPower(S);
+        frontRight.setPower(S);
+        motorRight.setPower(S);
     }
 }

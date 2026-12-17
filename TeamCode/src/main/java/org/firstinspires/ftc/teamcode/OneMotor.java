@@ -9,18 +9,15 @@ import com.qualcomm.robotcore.hardware.DcMotor;
 
 @TeleOp(name="One Motor", group="Testing")
 public class OneMotor extends LinearOpMode {
-    DcMotor motor;
-    final double maxDrivePower = 0.5;
-    double input = 0.0;
 
     @Override
     public void runOpMode() {
-        motor = hardwareMap.get(DcMotor.class, "drive");
+        DcMotor motor = hardwareMap.get(DcMotor.class, "drive");
         waitForStart();
 
         while (opModeIsActive()) {
-            input = gamepad1.left_stick_x;
-            motor.setPower((maxDrivePower * input));
+            double input = gamepad1.left_stick_x;
+            motor.setPower((0.5 * input));
         }
     }
 }
